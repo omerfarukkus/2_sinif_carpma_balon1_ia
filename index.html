@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Çarpım Balonları - 2. Sınıf Matematik</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body {
+font-family: 'Quicksand', sans-serif;
+margin: 0;
+overflow: hidden;
+background-color: #f0f4f8;
+touch-action: manipulation;
+}
+
+.math-paper {
+background-color: #fff;
+background-image: 
+linear-gradient(#e5e7eb 1px, transparent 1px),
+linear-gradient(90deg, #e5e7eb 1px, transparent 1px);
+background-size: 30px 30px;
+height: 100vh;
+width: 100vw;
+position: relative;
+}
+
+.red-margin {
+position: absolute;
+left: 40px;
+top: 0;
+bottom: 0;
+width: 2px;
+background-color: #fca5a5;
+}
+
+.balloon {
+position: absolute;
+width: 85px;
+height: 110px;
+border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+display: flex;
+align-items: center;
+justify-content: center;
+color: white;
+font-weight: bold;
+font-size: 1.6rem;
+cursor: pointer;
+box-shadow: inset -5px -5px 15px rgba(0,0,0,0.2), 3px 10px 15px rgba(0,0,0,0.15);
+transition: transform 0.1s;
+animation: float-up linear forwards;
+text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+z-index: 10;
+}
+
+.balloon::after {
+content: "";
+position: absolute;
+bottom: -15px;
+left: 50%;
+width: 2px;
+height: 25px;
+background: rgba(0,0,0,0.2);
+transform: translateX(-50%);
+}
+
+@keyframes float-up {
+from { bottom: -130px; }
+to { bottom: 115vh; }
+}
+
+.feedback-pop {
+position: absolute;
+font-weight: 800;
+font-size: 2rem;
+animation: fade-up 0.8s ease-out forwards;
+pointer-events: none;
+z-index: 100;
+}
+
+@keyframes fade-up {
+0% { opacity: 1; transform: translateY(0) scale(1); }
+100% { opacity: 0; transform: translateY(-80px) scale(1.5); }
+}
+
+.star { color: #fbbf24; font-size: 4rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); margin: 0 5px; }
+.gray-star { color: #e5e7eb; font-size: 4rem; margin: 0 5px; }
+.modal-overlay { background-color: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); }
+</style>
+</head>
+<body class="math-paper">
+<div class="red-margin"></div>
+
+<div class="fixed top-4 left-0 right-0 px-4 flex justify-between items-center z-40 pointer-events-none">
+<div class="bg-white/95 p-3 rounded-2xl border-2 border-blue-300 shadow-lg pointer-events-auto flex flex-col items-center min-w-[90px]">
+<span class="text-blue-500 font-bold text-xs uppercase">PUAN</span>
+<span id="score" class="text-blue-700 font-bold text-2xl">0</span>
+</div>
+
+<div class="flex flex-col items-center pointer-events-auto">
+<div id="active-question" class="bg-white px-8 py-3 rounded-3xl border-4 border-yellow-400 shadow-xl text-4xl font-bold text-gray-800 mb-1 text-center min-w-[140px]">
+? x ?
+</div>
+<div class="bg-yellow-400 text-yellow-900 px-4 py-1 rounded-full text-xs font-bold shadow-sm">
+SORU: <span id="questionCount">1</span> / 15
+</div>
+</div>
+
+<div class="bg-white/95 p-3 rounded-2xl border-2 border-red-300 shadow-lg pointer-events-auto flex flex-col items-center min-w-[90px]">
+<span class="text-red-400 font-bold text-xs uppercase">CANLAR</span>
+<div id="lives-container" class="flex text-xl mt-1">❤️❤️❤️❤️</div>
+</div>
+</div>
+
+<div id="game-area" class="w-full h-full relative"></div>
+
+<div id="start-screen" class="fixed inset-0 modal-overlay flex items-center justify-center z-50 p-6">
+<div class="bg-white rounded-[40px] p-8 max-w-sm w-full shadow-2xl border-b-8 border-blue-600 text-center">
+<div class="text-6xl mb-4">🎈</div>
+<h1 class="text-3xl font-bold text-blue-600 mb-4">Çarpım Balonları</h1>
+<p class="text-gray-600 mb-6 font-medium">2, 3, 4 ve 5'li çarpma işlemlerini yap, doğru balonları patlat!</p>
+<div class="bg-blue-50 rounded-2xl p-4 mb-6 text-sm text-left border border-blue-100">
+<div class="flex items-center mb-2"><span>✅ Doğru: <b>+10 Puan</b></span></div>
+<div class="flex items-center mb-2"><span>❌ Yanlış: <b>-5 Puan & 1 Can</b></span></div>
+<div class="flex items-center"><span>🏆 Hedef: <b>150 Puan</b></span></div>
+</div>
+<button onclick="startGame()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-2xl text-xl shadow-[0_6px_0_rgb(29,78,216)] active:shadow-none active:translate-y-1 transition-all">BAŞLA</button>
+</div>
+</div>
+
+<div id="end-screen" class="fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 p-6">
+<div class="bg-white rounded-[40px] p-10 max-w-sm w-full shadow-2xl border-b-8 border-yellow-500 text-center">
+<h2 id="result-title" class="text-3xl font-bold text-gray-800 mb-2">Harika!</h2>
+<div id="star-container" class="my-6 flex justify-center"></div>
+<div class="text-sm font-bold text-gray-400 tracking-widest uppercase">TOPLAM PUAN</div>
+<div class="text-6xl font-bold text-blue-600 mb-4" id="final-score">0</div>
+<p class="text-gray-500 mb-8" id="final-stats"></p>
+<button onclick="location.reload()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl text-xl shadow-[0_6px_0_rgb(21,128,61)] active:shadow-none active:translate-y-1 transition-all">YENİDEN OYNA</button>
+</div>
+</div>
+
+<script>
+let score = 0;
+let lives = 4;
+let currentQuestionIndex = 1;
+let correctAnswersCount = 0;
+let gameActive = false;
+let currentCorrectResult = 0;
+let currentOptions = [];
+let isTransitioning = false;
+
+const colors = ['#FF3D68', '#FF9F1C', '#2EC4B6', '#A594F9', '#70E000', '#00B4D8', '#F15BB5', '#FEE440'];
+
+function generateQuestion() {
+if (currentQuestionIndex > 15) {
+endGame(true);
+return;
+}
+
+const fixedFactors = [2, 3, 4, 5];
+const num1 = fixedFactors[Math.floor(Math.random() * fixedFactors.length)];
+const num2 = Math.floor(Math.random() * 9) + 2; 
+
+const factors = Math.random() > 0.5 ? [num1, num2] : [num2, num1];
+currentCorrectResult = factors[0] * factors[1];
+
+document.getElementById('active-question').innerText = `${factors[0]} x ${factors[1]}`;
+document.getElementById('questionCount').innerText = currentQuestionIndex;
+
+currentOptions = [currentCorrectResult];
+while (currentOptions.length < 3) {
+let offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() > 0.5 ? 1 : -1);
+let wrong = currentCorrectResult + offset;
+if (wrong > 0 && !currentOptions.includes(wrong)) currentOptions.push(wrong);
+}
+
+const gameArea = document.getElementById('game-area');
+gameArea.innerHTML = ''; // Eski balonları temizle
+isTransitioning = false;
+
+// İlk 3 balonu spawn et
+currentOptions.forEach(opt => spawnSingleBalloon(opt));
+}
+
+function spawnSingleBalloon(forcedValue = null) {
+if (!gameActive || isTransitioning) return;
+
+const gameArea = document.getElementById('game-area');
+const balloon = document.createElement('div');
+balloon.className = 'balloon';
+
+const balloonValue = forcedValue !== null ? forcedValue : currentOptions[Math.floor(Math.random() * currentOptions.length)];
+balloon.innerText = balloonValue;
+balloon.dataset.value = balloonValue;
+
+const padding = 60;
+const posX = padding + Math.random() * (window.innerWidth - padding * 2 - 85);
+balloon.style.left = posX + 'px';
+balloon.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+balloon.style.animationDuration = (Math.random() * 3 + 5) + 's';
+
+balloon.onclick = (e) => {
+e.stopPropagation();
+handleBalloonClick(balloonValue, e);
+};
+
+gameArea.appendChild(balloon);
+}
+
+function handleBalloonClick(value, event) {
+if (!gameActive || isTransitioning) return;
+
+const rect = event.target.getBoundingClientRect();
+const x = rect.left + rect.width / 2;
+const y = rect.top;
+
+if (value === currentCorrectResult) {
+score += 10;
+correctAnswersCount++;
+showFeedback("+10", x, y, "text-green-500");
+isTransitioning = true;
+setTimeout(nextQuestion, 400); // Küçük bir gecikme ile yeni soruya geç
+} else {
+score = Math.max(0, score - 5);
+lives--;
+updateLives();
+showFeedback("-5", x, y, "text-red-500");
+
+if (lives <= 0) {
+endGame(false);
+} else {
+isTransitioning = true;
+setTimeout(nextQuestion, 400);
+}
+}
+updateScore();
+}
+
+function nextQuestion() {
+currentQuestionIndex++;
+generateQuestion();
+}
+
+function showFeedback(text, x, y, colorClass) {
+const pop = document.createElement('div');
+pop.className = `feedback-pop ${colorClass}`;
+pop.style.left = (x - 20) + 'px';
+pop.style.top = (y - 20) + 'px';
+pop.innerText = text;
+document.body.appendChild(pop);
+setTimeout(() => pop.remove(), 800);
+}
+
+function updateScore() { document.getElementById('score').innerText = score; }
+
+function updateLives() {
+const container = document.getElementById('lives-container');
+container.innerText = "❤️".repeat(lives) + "🖤".repeat(4 - lives);
+}
+
+function startGame() {
+document.getElementById('start-screen').classList.add('hidden');
+gameActive = true;
+generateQuestion();
+}
+
+function endGame(completed) {
+gameActive = false;
+document.getElementById('game-area').innerHTML = '';
+document.getElementById('end-screen').classList.remove('hidden');
+document.getElementById('final-score').innerText = score;
+document.getElementById('final-stats').innerText = completed ? 
+`15 soruda ${correctAnswersCount} doğru yaptın!` : 
+`Canların bitti! ${correctAnswersCount} doğruya ulaştın.`;
+
+const starContainer = document.getElementById('star-container');
+starContainer.innerHTML = '';
+let stars = correctAnswersCount === 15 ? 3 : (correctAnswersCount >= 10 ? 2 : (correctAnswersCount >= 5 ? 1 : 0));
+for (let i = 1; i <= 3; i++) {
+const span = document.createElement('span');
+span.innerText = "★";
+span.className = i <= stars ? "star" : "gray-star";
+starContainer.appendChild(span);
+}
+}
+
+// Akıllı Döngü Kontrolü
+setInterval(() => {
+if (!gameActive || isTransitioning) return;
+
+const balloons = document.querySelectorAll('.balloon');
+let correctOnScreen = false;
+
+balloons.forEach(b => {
+const rect = b.getBoundingClientRect();
+if (rect.bottom < 0) {
+b.remove();
+} else if (Number(b.dataset.value) === currentCorrectResult) {
+// Doğru cevap ekranın çok üstündeyse (gitmek üzereyse) yenisini spawn etmeye hazır ol
+if (rect.top > 50) correctOnScreen = true;
+}
+});
+
+// Ekranda 3 balonun altına düşersek veya doğru cevap uçup giderse
+if (balloons.length < 3) {
+if (!correctOnScreen) {
+spawnSingleBalloon(currentCorrectResult);
+} else {
+// Diğer şıklardan birini spawn et
+const others = currentOptions.filter(o => o !== currentCorrectResult);
+spawnSingleBalloon(others[Math.floor(Math.random() * others.length)]);
+}
+}
+}, 400);
+</script>
+</body>
+</html>
